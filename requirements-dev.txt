@@ -1,0 +1,46 @@
+# BupSerena Development Dependencies
+-r requirements.txt
+
+# Testing Framework
+pytest>=7.0.0
+pytest-cov>=4.0.0
+pytest-asyncio>=0.21.0
+pytest-mock>=3.10.0
+pytest-xdist>=3.0.0  # 並列テスト実行
+
+# Code Quality Tools
+mypy>=1.0.0
+ruff>=0.1.0
+black>=23.0.0
+isort>=5.12.0
+
+# Pre-commit and Git Hooks
+pre-commit>=3.0.0
+
+# Build and Release Tools
+build>=0.10.0
+twine>=4.0.0
+setuptools>=61.0
+wheel>=0.40.0
+
+# Development Environment
+tox>=4.0.0
+virtualenv>=20.0.0
+
+# Documentation
+mkdocs>=1.4.0
+mkdocs-material>=9.0.0
+mkdocstrings[python]>=0.20.0
+
+# Debugging and Profiling
+ipdb>=0.13.0
+memory-profiler>=0.60.0
+py-spy>=0.3.0
+
+# Performance Testing
+locust>=2.0.0  # 負荷テスト用
+benchmark-it>=1.0.0
+
+# Type Stubs
+types-pyyaml>=6.0.0
+types-requests>=2.28.0
