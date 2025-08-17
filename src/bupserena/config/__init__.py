@@ -17,14 +17,22 @@ Python 3.8+ 対応
 
 from typing import TYPE_CHECKING
 
+from .manager import ConfigManager
+from .exceptions import (
+    ConfigError,
+    ConfigNotFoundError,
+    ConfigValidationError,
+    ConfigFormatError,
+)
+
 if TYPE_CHECKING:
     # Phase 0では未実装、将来のインポート予約
     pass
 
-__all__: list[str] = [
-    # Phase 0: 設定管理（実装予定）
-    # "MCPConfig",
-    # "BackupConfig",
-    # "LogConfig",
-    # "load_config",
+__all__ = [
+    "ConfigManager",
+    "ConfigError",
+    "ConfigNotFoundError",
+    "ConfigValidationError",
+    "ConfigFormatError",
 ]

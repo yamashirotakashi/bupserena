@@ -16,6 +16,16 @@ def sample_location():
     }
 
 @pytest.fixture
+def sample_location_with_offset():
+    """Sample Location data with offset for testing."""
+    return {
+        "file_path": "/test/sample.py",
+        "line_number": 42,
+        "column_number": 10,
+        "offset": 1250
+    }
+
+@pytest.fixture
 def sample_symbol():
     """Sample Symbol data for testing."""
     return {

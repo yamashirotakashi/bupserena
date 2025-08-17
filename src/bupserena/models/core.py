@@ -43,6 +43,9 @@ class IssueLevel(IntEnum):
     HIGH = 3
     CRITICAL = 4
 
+# Import typing for Optional
+from typing import Optional, Any
+
 
 class Location(BaseModel):
     """Represents a specific location in source code.
@@ -64,6 +67,11 @@ class Location(BaseModel):
         ...,
         gt=0,
         description="Column number (1-based indexing)"
+    )
+    offset: Optional[int] = Field(
+        None,
+        ge=0,
+        description="Character offset from beginning of file (0-based)"
     )
 
     @field_validator('file_path')
@@ -88,12 +96,34 @@ class Location(BaseModel):
         return (
             self.file_path == other.file_path and
             self.line_number == other.line_number and
-            self.column_number == other.column_number
+            self.column_number == other.column_number and
+            self.offset == other.offset
         )
 
     def __hash__(self) -> int:
         """Allow Location to be used as dictionary keys."""
-        return hash((self.file_path, self.line_number, self.column_number))
+        return hash((self.file_path, self.line_number, self.column_number, self.offset))
+
+    def __str__(self) -> str:
+        """Human-readable string representation."""
+        if self.offset is not None:
+            return f"{self.file_path}:{self.line_number}:{self.column_number}@{self.offset}"
+        return f"{self.file_path}:{self.line_number}:{self.column_number}"
+
+    def __repr__(self) -> str:
+        """Developer-friendly string representation."""
+        if self.offset is not None:
+            return (
+                f"Location(file_path='{self.file_path}', "
+                f"line_number={self.line_number}, "
+                f"column_number={self.column_number}, "
+                f"offset={self.offset})"
+            )
+        return (
+            f"Location(file_path='{self.file_path}', "
+            f"line_number={self.line_number}, "
+            f"column_number={self.column_number})"
+        )
 
 
 class Symbol(BaseModel):
@@ -136,6 +166,14 @@ class Symbol(BaseModel):
         default_factory=list,
         description="List of locations where this symbol is referenced"
     )
+    children: list['Symbol'] = Field(
+        default_factory=list,
+        description="Child symbols (for hierarchical structures like class methods)"
+    )
+    metadata: dict[str, Any] = Field(
+        default_factory=dict,
+        description="Additional metadata (LSP kind, decorators, annotations, etc.)"
+    )
 
     @field_validator('name')
     @classmethod
@@ -170,6 +208,73 @@ class Symbol(BaseModel):
             raise ValueError("Signature is too long (max 1000 characters)")
 
         return signature
+
+    @field_validator('dependencies')
+    @classmethod
+    def validate_dependencies(cls, v: list[str]) -> list[str]:
+        """Validate and clean dependencies list."""
+        if not v:
+            return []
+        
+        # Filter out empty strings and strip whitespace
+        cleaned = [dep.strip() for dep in v if dep and dep.strip()]
+        return cleaned
+
+    def __str__(self) -> str:
+        """Return human-readable string representation."""
+        return (
+            f"{self.name} ({self.symbol_type.value}) "
+            f"[{self.location.file_path}:{self.location.line_number}] "
+            f"complexity={self.complexity}"
+        )
+
+    def __repr__(self) -> str:
+        """Return detailed string representation for debugging."""
+        return (
+            f"Symbol(name='{self.name}', "
+            f"symbol_type={self.symbol_type}, "
+            f"location='{self.location.file_path}:{self.location.line_number}', "
+            f"complexity={self.complexity}, "
+            f"children={len(self.children)})"
+        )
+
+    def find_symbols_recursive(self, name: str) -> list['Symbol']:
+        """Recursively search for symbols by name in this symbol and its children.
+        
+        Args:
+            name: Name of the symbol to search for
+            
+        Returns:
+            List of symbols matching the given name
+        """
+        found = []
+        
+        # Check current symbol
+        if self.name == name:
+            found.append(self)
+        
+        # Recursively search children
+        for child in self.children:
+            found.extend(child.find_symbols_recursive(name))
+        
+        return found
+
+    def calculate_total_complexity(self) -> int:
+        """Calculate total complexity including all child symbols.
+        
+        Returns:
+            Sum of complexity for this symbol and all its children
+        """
+        total = self.complexity
+        
+        for child in self.children:
+            total += child.calculate_total_complexity()
+        
+        return total
+
+
+# Rebuild the Symbol model to handle forward references
+Symbol.model_rebuild()
 
 
 class QualityIssue(BaseModel):
